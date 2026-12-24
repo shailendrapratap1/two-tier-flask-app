@@ -1,25 +1,22 @@
-# Use an official Python runtime as the base image
-FROM python:3.13-slim
+# Use a slim Python image instead of the full Debian image (saves hundreds of MB)
+FROM python:3.11-slim
 
-# Set the working directory in the container
+# Prevent Python from buffering logs or writing .pyc files (saves memory/disk)
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-# Dependencies are pure Python (PyMySQL), so no compiler or system packages are needed
+# Copy ONLY requirements.txt first so Docker caches this layer across code changes
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the application code
+# Install only binary wheels when available (avoids memory-heavy C compilation)
+# Use --no-cache-dir to keep the image small, or remove it if using BuildKit cache
+RUN pip install --prefer-binary --no-cache-dir --default-timeout=100 -r requirements.txt
+
+# Copy the rest of your app code after dependencies are installed
 COPY . .
-
-# Run as a non-root user
-RUN useradd --system --no-create-home appuser
-USER appuser
 
 EXPOSE 5000
 
-# No curl in slim images, so use Python for the container health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"
-
-# Specify the command to run your application
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"]
+CMD ["python", "app.py"]
