@@ -6,7 +6,7 @@ pipeline {
     stages {
         stage("Code Clone") {
             steps {
-                git url: "https://github.com/LondheShubham153/two-tier-flask-app.git", branch: "master"
+                git url: "https://github.com/shailendrapratap1/two-tier-flask-app.git", branch: "master"
             }
         }
 
@@ -51,37 +51,6 @@ pipeline {
         stage("Deploy") {
             steps {
                 sh "docker compose up -d --build flask-app"
-            }
-        }
-    }
-
-    post {
-        success {
-            script {
-                try {
-                    emailext(
-                        from: "mentor@trainwithshubham.com",
-                        to: "mentor@trainwithshubham.com",
-                        body: "Build success for Demo CICD App",
-                        subject: "Build success for Demo CICD App"
-                    )
-                } catch (err) {
-                    echo "Email notification skipped: ${err}"
-                }
-            }
-        }
-        failure {
-            script {
-                try {
-                    emailext(
-                        from: "mentor@trainwithshubham.com",
-                        to: "mentor@trainwithshubham.com",
-                        body: "Build Failed for Demo CICD App",
-                        subject: "Build Failed for Demo CICD App"
-                    )
-                } catch (err) {
-                    echo "Email notification skipped: ${err}"
-                }
             }
         }
     }
