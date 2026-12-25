@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+    stages {
+        stage("Code") {
+            steps {
+                echo "Code clone ho gaya"
+                git url: "https://github.com/shailendrapratap1/two-tier-flask-app.git", branch: "master"
+            }
+        }
+        stage("Build") {
+            steps {
+                sh "docker build -t two-tier-flask-app ."
+            }
+        }
+        stage("Test") {
+            steps {
+                echo "developer/tester tests bhi likh dega"
+            }
+        }
+        stage("Push to Docker Hub") {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: "dockerHubcreds",
+                    passwordVariable: "dockerHubPass",
+                    usernameVariable: "dockerHubUser"
+                )]) {
+                    sh '''
+                        echo "$dockerHubPass" | docker login -u "$dockerHubUser" --password-stdin
+                        docker image tag two-tier-flask-app "$dockerHubUser/two-tier-flask-app:latest"
+                        docker push "$dockerHubUser/two-tier-flask-app:latest"
+                    '''
+                }
+            }
+        }
+        stage("Deploy") {
+            steps {
+                sh "docker compose up -d --build flask-app"
+            }
+        }
+    }
+}
